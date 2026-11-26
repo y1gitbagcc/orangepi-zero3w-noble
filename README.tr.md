@@ -1,0 +1,102 @@
+# Orange Pi Zero 3W — XFCE'li Ubuntu 24.04 (noble)
+
+[English](README.md)
+
+Orange Pi Zero 3W (Allwinner A733) için **resmi olmayan** bir Armbian imajının derleme tarifi. Amaç, ROS 2 Jazzy'ye uygun bir Ubuntu 24.04 sistemiydi.
+
+Bu depoda **hazır imaj ve üretici ikili dosyası yoktur**. İmajı kendiniz derlersiniz, Armbian her şeyi kendi kaynaklarından indirir.
+
+> Armbian, Orange Pi / Xunlong, Canonical ya da Allwinner ile bir bağlantısı veya onların onayı yoktur.
+
+## Durum — önce bunu okuyun
+
+Temel imaj (bu depodaki değişiklikler olmadan) 6 GB'lık bir kartta derlenip açıldı. Düzeltmeler sonra **o kartta elle** uygulandı. **Bu depodaki otomatik tarif henüz baştan sona derlenip kartta denenmedi.**
+
+| Konu | Test kartındaki sonuç (elle uygulanmış) |
+|---|---|
+| Açılış, SSH, Wi-Fi | Çalışıyor |
+| Bluetooth | Denetleyici açılıyor, eşleştirme denenmedi |
+| HDMI konsol ve XFCE masaüstü (1920x1080) | Çalışıyor, **GPU hızlandırma yok** |
+| Fanı sürekli döndürme seçeneği | Çalışıyor (kartta gözlendi) |
+| NPU | `/dev/vipcore` var, model çalıştırılmadı |
+| ROS 2 Jazzy | İmajda yok, denenmedi |
+| Uçuş kontrolcüsü için UART | Ayarlanmadı |
+| Kamera, ses, diğer RAM modelleri | Denenmedi |
+
+## Gereksinimler
+
+- x86_64 Linux bilgisayar (denenen: Ubuntu 24.04), git ve kullanıcınızın çalıştırabildiği Docker
+- Yaklaşık 50 GB boş disk
+- Kararlı internet (birkaç GB indirme)
+- 16 GB ya da daha büyük microSD kart
+
+## Derleme
+
+```bash
+git clone https://github.com/y1gitbagcc/orangepi-zero3w-noble orangepi-zero3w-noble
+cd orangepi-zero3w-noble
+./build.sh
+```
+
+İmaj `armbian-build/output/images/` altında oluşur. Armbian sürümü sabitlenmiştir. Başka sürüm için `ARMBIAN_REF=main ./build.sh` (denenmedi).
+
+## Karta yazma
+
+`.img` dosyasını Raspberry Pi Imager ("No filtering" → "Use custom", işletim sistemi özelleştirmesi **olmadan**), balenaEtcher ya da GNOME Diskler ile yazın. **Hedef karttaki her şey silinir.** Seçtiğiniz aygıtı iki kez kontrol edin.
+
+## İlk açılıştan önce Wi-Fi (isteğe bağlı)
+
+Yeni yazılmış kart bilgisayarınızda takılı ve bağlıyken:
+
+```bash
+sudo bash tools/set-wifi.sh            # varsayılan ülke kodu: TR
+sudo bash tools/set-wifi.sh /media/$USER/armbi_root DE
+```
+
+Parola kartta düz metin olarak saklanır (yalnızca root okuyabilir).
+
+## İlk açılış
+
+1. 2–3 dakika bekleyin, dosya sistemi genişletilir.
+2. SSH (`ssh root@<kart-ip>`) ya da konsoldan (`Ctrl+Alt+F1`) girin. Varsayılan: `root` / `1234`.
+3. **Parolayı hemen değiştirin** ve kullanıcınızı oluşturun.
+4. Yeniden başlatıp masaüstüne normal kullanıcınızla girin.
+
+Kernel ve önyükleyici siz farkında olmadan değişmesin diye güncellemeden önce önerilir:
+
+```bash
+sudo apt-mark hold linux-image-vendor-sun60iw2 linux-dtb-vendor-sun60iw2 linux-u-boot-orangepizero3w-vendor
+```
+
+## İsteğe bağlı: fan sürekli dönsün (deneysel)
+
+```bash
+sudo fan-always-on on     # sonra yeniden başlatın
+sudo fan-always-on off    # geri alır, sonra yeniden başlatın
+```
+
+Varsayılan olarak fan yaklaşık 55 °C'de çalışmaya başlar. Bu seçenek yalnızca fan kademelerini değiştirir, işlemcinin sıcaklık korumasına dokunmaz. Gürültüyü ve fan aşınmasını artırır.
+
+## Sorun giderme
+
+- **`Unable to find free loop device`**: snap paketleri tüm loop aygıtlarını doldurabilir. `./build.sh` komutunu tekrar çalıştırın.
+- **İndirmeler sürekli kopuyor**: başka bir ağ deneyip yeniden çalıştırın.
+- **HDMI'da masaüstü yok**: `/var/log/Xorg.0.log` dosyasına bakın. Düzeltme `/etc/X11/xorg.conf.d/20-sunxi-display.conf` dosyasındadır.
+- **Kart ağda görünmüyor**: Wi-Fi adını ve parolasını, özellikle Türkçe karakterleri kontrol edin.
+
+## Riskler ve sorumluluk reddi
+
+- Buradaki her şey **"olduğu gibi", hiçbir garanti verilmeden** sunulur. **Kullanım sorumluluğu tamamen kullanıcıya aittir.** Donanım hasarı, veri kaybı, güvenlik olayı ya da başka herhangi bir zarardan yazar sorumlu tutulamaz.
+- Yanlış aygıta imaj yazmak o aygıttaki verileri yok eder.
+- SSH açıkken varsayılan `root` / `1234` girişi, parolayı değiştirene kadar güvenlik riskidir. İlk açılışı güvendiğiniz bir ağda yapın.
+- İmaj üretici kernel'i ve kapalı kaynak GPU/NPU/Wi-Fi bileşenleri kullanır. Bunlar sahiplerinin lisanslarına tabidir. Lisansları kontrol etmek, özellikle derlenmiş imajı dağıtmadan önce, kullanıcının sorumluluğundadır.
+- Yanlış fan ya da GPIO bağlantısı ve uygun olmayan güç kaynağı karta zarar verebilir.
+- **Güvenlik açısından kritik kullanım için değildir.** Drone ya da robotta kullanırsanız testlerden, güvenlikten ve yasalara uygunluktan siz sorumlusunuz. İlk testleri pervaneler sökülüyken yapın.
+
+## Yapay zekâ destekli kod
+
+Bu depodaki betikler ve belgeler bir yapay zekâ asistanının (Anthropic Claude) yardımıyla yazılmıştır. Hata içerebilir. Özellikle `sudo` isteyen betikleri çalıştırmadan önce okuyun.
+
+## Lisans
+
+[MIT](LICENSE) — yalnızca bu depodaki dosyalar için geçerlidir. Armbian, kernel, üretici bileşenleri ve derlenmiş imajlar bu lisansın kapsamında değildir.
