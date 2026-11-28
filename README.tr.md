@@ -1,90 +1,103 @@
-# Orange Pi Zero 3W — Ubuntu 24.04'te açık kaynak GPU'lu masaüstü (deneysel)
+# Orange Pi Zero 3W — XFCE'li Ubuntu 24.04 (noble)
 
 [English](README.md)
 
-Orange Pi Zero 3W'de (Allwinner A733, PowerVR BXM-4-64, BVNC 36.56.104.183) Ubuntu 24.04 (noble) ile, **kapalı GPU sürücüsü olmadan** GPU hızlandırmalı Wayland masaüstü.
+Orange Pi Zero 3W (Allwinner A733) için **resmi olmayan** bir Armbian imajının derleme tarifi. Amaç, ROS 2 Jazzy'ye uygun bir Ubuntu 24.04 sistemiydi.
 
-Asıl emek bizim değil: çekirdek sürücüsü [apercel](https://github.com/TumRedSun/apercel) (düzeltmelerle [CheezeCS/apercel](https://github.com/CheezeCS/apercel)), imaj tarifi Debian trixie hedefleyen [CheezeCS/armbian-a733-gpu](https://github.com/CheezeCS/armbian-a733-gpu). Bu klasör, onu Ubuntu 24.04'te KDE Plasma ile kullanabilmek için gerekenleri ekler.
+Bu depoda **hazır imaj ve üretici ikili dosyası yoktur**. İmajı kendiniz derlersiniz, Armbian her şeyi kendi kaynaklarından indirir.
 
-## İçindekiler
+> Armbian, Orange Pi / Xunlong, Canonical ya da Allwinner ile bir bağlantısı veya onların onayı yoktur.
 
-| Dosya | Ne yapar |
+## Durum — önce bunu okuyun
+
+Bu depodaki tarif temiz bir klasörde baştan sona derlendi (yaklaşık 14 dakika) ve imaj 6 GB'lık bir kartta açıldı. Bu denemede karta ekran takılmadı. HDMI ve fan sonuçları, aynı düzeltmelerin **elle** uygulandığı daha önceki bir kurulumdandır.
+
+| Konu | Test kartındaki sonuç |
 |---|---|
-| `setup-on-board.sh` | Mesa derleme betiğini noble'a uyarlar (`clang-19`, yeni `meson`), Mesa'yı kartta derler, kurar ve aşağıdaki düzeltmeyi ekler |
-| `patches/mesa-wayland-render-node.patch` | KWin altında **Wayland programları** işlemciyle çiziliyordu |
-| `a733-drmfix.c`, `Xwayland.wrapper` | KWin altında **X11 programları** işlemciyle çiziliyordu |
+| Açılış, SSH, Wi-Fi (`tools/set-wifi.sh` ile) | Çalışıyor |
+| Bluetooth | Denetleyici açılıyor, eşleştirme denenmedi |
+| XFCE masaüstü | Görüntü veriyor (ekransız, VNC ile bakıldı), **GPU hızlandırma yok** |
+| HDMI konsol ve masaüstü (1920x1080) | Yalnızca elle kurulan sistemde denendi |
+| Fanı sürekli döndürme seçeneği | Yalnızca elle kurulan sistemde denendi |
+| NPU | `/dev/vipcore` var; tarifle derlenen imajda model çalıştırılmadı |
+| ROS 2 Jazzy | İmajda yok, denenmedi |
+| Uçuş kontrolcüsü için UART | Ayarlanmadı |
+| Kamera, ses, diğer RAM modelleri | Denenmedi |
 
-İki sorunun sebebi aynı: ekran denetleyicisi ile GPU ayrı DRM aygıtları ve KWin 5.27, çizim aygıtı olarak çizim birimi olmayan ekran denetleyicisini bildiriyordu. labwc altında X11 programları shim olmadan da GPU'yu kullanıyordu.
+## Gereksinimler
 
-## Adımlar
+- x86_64 Linux bilgisayar (denenen: Ubuntu 24.04), git ve kullanıcınızın çalıştırabildiği Docker
+- Yaklaşık 50 GB boş disk
+- Kararlı internet (birkaç GB indirme)
+- 16 GB ya da daha büyük microSD kart
 
-Tek bir 6 GB kartta, armbian-a733-gpu `6960be5` sürümüyle denendi. Çalışan sisteminizi ayrı bir SD kartta saklayın.
+## Derleme
 
-1. Docker kurulu x86-64 Linux bilgisayarda (derleme `arm64: not supported` derse: `sudo apt install qemu-user-static binfmt-support`):
+```bash
+git clone https://github.com/y1gitbagcc/orangepi-zero3w-noble orangepi-zero3w-noble
+cd orangepi-zero3w-noble
+./build.sh
+```
 
-   ```bash
-   git clone https://github.com/CheezeCS/armbian-a733-gpu
-   cd armbian-a733-gpu && git checkout 6960be5
-   ./build.sh --release noble --mesa none -- KERNEL_GIT=shallow
-   ```
+İmaj `armbian-build/output/images/` altında oluşur. Armbian sürümü sabitlenmiştir. Başka sürüm için `ARMBIAN_REF=main ./build.sh` (denenmedi).
 
-2. `work/armbian/output/images/*noble*.img` dosyasını SD karta yazın. **Karttaki her şey silinir.** Wi-Fi [`tools/set-wifi.sh`](tools/set-wifi.sh) ile önceden ayarlanabilir (kart bilgisayarda takılıyken `sudo bash tools/set-wifi.sh`).
-3. Kartı açın, Armbian'ın ilk giriş sorularını tamamlayın (varsayılan giriş `root` / `1234`; güvendiğiniz bir ağda hemen değiştirin), bu depoyu karta klonlayıp içinde çalıştırın:
+## Karta yazma
 
-   ```bash
-   sudo ./setup-on-board.sh      # yaklaşık 30-45 dakika
-   sudo reboot
-   a733-gpu-check
-   ```
+`.img` dosyasını Raspberry Pi Imager ("No filtering" → "Use custom", işletim sistemi özelleştirmesi **olmadan**), balenaEtcher ya da GNOME Diskler ile yazın. **Hedef karttaki her şey silinir.** Seçtiğiniz aygıtı iki kez kontrol edin.
 
-4. İmajda masaüstü yoktur. Örneğin:
+## İlk açılıştan önce Wi-Fi (isteğe bağlı)
 
-   ```bash
-   # hafif
-   sudo apt install --no-install-recommends labwc waybar wofi swaybg foot sddm xwayland
-   # ya da KDE Plasma 5.27
-   sudo apt install --no-install-recommends kde-plasma-desktop plasma-workspace-wayland sddm sddm-theme-breeze layer-shell-qt plasma-nm konsole dolphin xwayland kscreen
-   ```
+Yeni yazılmış kart bilgisayarınızda takılı ve bağlıyken:
 
-   Biz labwc paketlerini tek başına değil, KDE'nin yanına kurduk.
+```bash
+sudo bash tools/set-wifi.sh            # varsayılan ülke kodu: TR
+sudo bash tools/set-wifi.sh /media/$USER/armbi_root DE
+```
 
-## Ölçtüklerimiz
+Parola kartta düz metin olarak saklanır (yalnızca root okuyabilir).
 
-Ubuntu 24.04, Mesa 26.3.0-rc2: OpenGL 3.2, OpenGL ES 3.1, ekran kartı `zink ... PowerVR`. `glmark2-wayland --off-screen`, 1280x720, seçilmiş 8 sahne: skor 137; ağır `terrain` ve `refract` sahneleri 4 ve 11 FPS. Aynı kurulumda işlemciyle çizim karşılaştırması yapamadık. 1920x1080 monitörde labwc ve KDE Plasma pencereleri GPU'da birleştirdi.
+## İlk açılış
 
-## Bilinen sorunlar ve sınırlar
+1. 2–3 dakika bekleyin, dosya sistemi genişletilir.
+2. SSH (`ssh root@<kart-ip>`) ya da konsoldan (`Ctrl+Alt+F1`) girin. Varsayılan: `root` / `1234`.
+3. **Parolayı hemen değiştirin** ve kullanıcınızı oluşturun.
+4. Yeniden başlatıp masaüstüne normal kullanıcınızla girin.
 
-- **Monitör gerekli.** Ekransız masaüstü ve VNC çalışmadı (`DRM_IOCTL_MODE_CREATE_DUMB: Permission denied`).
-- KDE Plasma'da panel ve uygulama menüsü takılıyordu. Bulanıklığı kapatmak biraz iyileştirdi. Sebebi bilinmiyor.
-- OpenGL 3.2'de kalıyor. 3.3 isteyen yazılımlar çalışmaz.
-- Giriş ekranı (SDDM) GPU ile çizilmiyor.
-- Sürücü deneysel. Birkaç saat kullandık; uzun süreli kararlılığı bilinmiyor.
-- Kamera, ses, video çözme, NPU, UART ve ROS 2 bu sistemde **denenmedi**.
-- Mesa'yı yalnızca üst projenin betiğiyle yeniden derlerseniz yamamız kaybolur.
-- Kurulum önce elle yapıldı, `setup-on-board.sh` sonradan yazıldı; aşağıdaki duruma bakın.
+Kernel ve önyükleyici siz farkında olmadan değişmesin diye güncellemeden önce önerilir:
 
-## Betiğin durumu
+```bash
+sudo apt-mark hold linux-image-vendor-sun60iw2 linux-dtb-vendor-sun60iw2 linux-u-boot-orangepizero3w-vendor
+```
 
-Kartta `setup-on-board.sh --build-only` sonuna kadar çalıştı (Mesa yamamızla derlendi), kurma adımları da ardından ayrıca çalıştırıldı. Sonrasında Wayland programları ve (ayrı bir test Xwayland sunucusunda) X11 programları PowerVR'da çizildi.
+## İsteğe bağlı: fan sürekli dönsün (deneysel)
 
-**Denenmedi:** tüm adımların yeni yazılmış bir SD kartta baştan sona yürütülmesi (bu kart önce elle kurulmuştu) ve betikle kurulumdan sonra KDE Plasma'ya yeniden başlatma.
+```bash
+sudo fan-always-on on     # sonra yeniden başlatın
+sudo fan-always-on off    # geri alır, sonra yeniden başlatın
+```
 
-## Önceki tarif
+Varsayılan olarak fan yaklaşık 55 °C'de çalışmaya başlar. Bu seçenek yalnızca fan kademelerini değiştirir, işlemcinin sıcaklık korumasına dokunmaz. Gürültüyü ve fan aşınmasını artırır.
 
-Eski derleme tarifi (üretici GPU sürücüsü, XFCE) bu daldan kaldırıldı. [`8b6986a`](https://github.com/y1gitbagcc/orangepi-zero3w-noble/tree/8b6986a) commit'inde hâlâ duruyor.
+## Sorun giderme
+
+- **`Unable to find free loop device`**: snap paketleri tüm loop aygıtlarını doldurabilir. `./build.sh` komutunu tekrar çalıştırın.
+- **İndirmeler sürekli kopuyor**: başka bir ağ deneyip yeniden çalıştırın.
+- **HDMI'da masaüstü yok**: `/var/log/Xorg.0.log` dosyasına bakın. Düzeltme `/etc/X11/xorg.conf.d/20-sunxi-display.conf` dosyasındadır.
+- **Kart ağda görünmüyor**: Wi-Fi adını ve parolasını, özellikle Türkçe karakterleri kontrol edin.
 
 ## Riskler ve sorumluluk reddi
 
 - Buradaki her şey **"olduğu gibi", hiçbir garanti verilmeden** sunulur. **Kullanım sorumluluğu tamamen kullanıcıya aittir.** Donanım hasarı, veri kaybı, güvenlik olayı ya da başka herhangi bir zarardan yazar sorumlu tutulamaz.
 - Yanlış aygıta imaj yazmak o aygıttaki verileri yok eder.
-- İmaj üretici kernel'i ve bazı kapalı kaynak bileşenler (NPU, Wi-Fi, video) kullanır. Bunlar sahiplerinin lisanslarına tabidir. Lisansları kontrol etmek, özellikle derlenmiş imajı dağıtmadan önce, kullanıcının sorumluluğundadır.
-- Yanlış GPIO bağlantısı ve uygun olmayan güç kaynağı karta zarar verebilir.
+- SSH açıkken varsayılan `root` / `1234` girişi, parolayı değiştirene kadar güvenlik riskidir. İlk açılışı güvendiğiniz bir ağda yapın.
+- İmaj üretici kernel'i ve kapalı kaynak GPU/NPU/Wi-Fi bileşenleri kullanır. Bunlar sahiplerinin lisanslarına tabidir. Lisansları kontrol etmek, özellikle derlenmiş imajı dağıtmadan önce, kullanıcının sorumluluğundadır.
+- Yanlış fan ya da GPIO bağlantısı ve uygun olmayan güç kaynağı karta zarar verebilir.
 - **Güvenlik açısından kritik kullanım için değildir.** Drone ya da robotta kullanırsanız testlerden, güvenlikten ve yasalara uygunluktan siz sorumlusunuz. İlk testleri pervaneler sökülüyken yapın.
 
 ## Yapay zekâ destekli kod
 
-Bu depodaki betikler ve belgeler bir yapay zekâ asistanının (Anthropic Claude) yardımıyla yazılmıştır. Hata içerebilir. Özellikle root olarak çalıştırmadan önce betikleri okuyun.
+Bu depodaki betikler ve belgeler bir yapay zekâ asistanının (Anthropic Claude) yardımıyla yazılmıştır. Hata içerebilir. Özellikle `sudo` isteyen betikleri çalıştırmadan önce okuyun.
 
 ## Lisans
 
-[MIT](LICENSE) — yalnızca bu depodaki dosyalar için geçerlidir. Armbian, kernel, üretici bileşenleri ve derlenmiş imajlar kapsam dışıdır. Mesa yaması ve değiştirdiği kod Mesa'nın MIT lisansı altındadır.
+[MIT](LICENSE) — yalnızca bu depodaki dosyalar için geçerlidir. Armbian, kernel, üretici bileşenleri ve derlenmiş imajlar bu lisansın kapsamında değildir.

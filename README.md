@@ -1,90 +1,103 @@
-# Orange Pi Zero 3W — open-source GPU desktop on Ubuntu 24.04 (experimental)
+# Orange Pi Zero 3W — Ubuntu 24.04 (noble) with XFCE
 
 [Türkçe](README.tr.md)
 
-GPU-accelerated Wayland desktop on the Orange Pi Zero 3W (Allwinner A733, PowerVR BXM-4-64, BVNC 36.56.104.183) with Ubuntu 24.04 (noble) and **no closed GPU driver**.
+A build recipe for an **unofficial** Armbian image for the Orange Pi Zero 3W (Allwinner A733). The goal was an Ubuntu 24.04 system suitable for ROS 2 Jazzy.
 
-The hard work is not ours: the kernel driver is [apercel](https://github.com/TumRedSun/apercel) (with fixes in [CheezeCS/apercel](https://github.com/CheezeCS/apercel)) and the image recipe is [CheezeCS/armbian-a733-gpu](https://github.com/CheezeCS/armbian-a733-gpu), which targets Debian trixie. This folder adds what we needed to use it on Ubuntu 24.04 with KDE Plasma.
+This repository contains **no image and no vendor binaries**. You build the image yourself; Armbian downloads everything from its upstream sources.
 
-## What is here
+> Not affiliated with or endorsed by Armbian, Orange Pi / Xunlong, Canonical or Allwinner.
 
-| File | Purpose |
+## Status — read this first
+
+The recipe in this repo was built end to end from a clean directory (about 14 minutes) and the image booted on a 6 GB board. No monitor was attached in that test. The HDMI and fan results come from an earlier setup where the same fixes were applied **by hand**.
+
+| Item | Result on the test board |
 |---|---|
-| `setup-on-board.sh` | Adapts the upstream Mesa build script to noble (`clang-19`, newer `meson`), builds Mesa on the board, installs it and the fix below |
-| `patches/mesa-wayland-render-node.patch` | **Wayland programs** were rendered by the CPU under KWin |
-| `a733-drmfix.c`, `Xwayland.wrapper` | **X11 programs** were rendered by the CPU under KWin |
+| Boot, SSH, Wi-Fi (via `tools/set-wifi.sh`) | Works |
+| Bluetooth | Controller comes up; pairing not tested |
+| XFCE desktop | Renders (headless, viewed over VNC), **without GPU acceleration** |
+| HDMI console and desktop (1920x1080) | Only tested on the hand-applied setup |
+| Fan always-on option | Only tested on the hand-applied setup |
+| NPU | `/dev/vipcore` exists; no model was run on the recipe-built image |
+| ROS 2 Jazzy | Not included, not tested |
+| UART for a flight controller | Not configured |
+| Camera, audio, other RAM sizes | Not tested |
 
-Both problems have one cause: the display controller and the GPU are separate DRM devices, and KWin 5.27 advertised the display controller, which has no render node, as the device to render on. Under labwc X11 programs already used the GPU without the shim.
+## Requirements
 
-## Steps
+- x86_64 Linux PC (tested: Ubuntu 24.04) with Docker usable by your user, and git
+- About 50 GB free disk space
+- A reliable internet connection (several GB of downloads)
+- microSD card, 16 GB or larger
 
-Tested on one 6 GB board with armbian-a733-gpu commit `6960be5`. Keep a second SD card with a working system.
+## Build
 
-1. On an x86-64 Linux PC with Docker (`sudo apt install qemu-user-static binfmt-support` if the build says `arm64: not supported`):
+```bash
+git clone https://github.com/y1gitbagcc/orangepi-zero3w-noble orangepi-zero3w-noble
+cd orangepi-zero3w-noble
+./build.sh
+```
 
-   ```bash
-   git clone https://github.com/CheezeCS/armbian-a733-gpu
-   cd armbian-a733-gpu && git checkout 6960be5
-   ./build.sh --release noble --mesa none -- KERNEL_GIT=shallow
-   ```
+The image appears in `armbian-build/output/images/`. The Armbian version is pinned; to try another one use `ARMBIAN_REF=main ./build.sh` (untested).
 
-2. Write `work/armbian/output/images/*noble*.img` to an SD card. **Everything on the card is erased.** Wi-Fi can be preset with [`tools/set-wifi.sh`](tools/set-wifi.sh) (`sudo bash tools/set-wifi.sh`, with the new card still in the PC).
-3. Boot, finish Armbian's first-login questions (default login `root` / `1234`; change it at once, on a network you trust), clone this repository on the board, then in it:
+## Flash
 
-   ```bash
-   sudo ./setup-on-board.sh      # about 30-45 minutes
-   sudo reboot
-   a733-gpu-check
-   ```
+Write the `.img` file with Raspberry Pi Imager ("No filtering" → "Use custom", **no** OS customisation), balenaEtcher or GNOME Disks. **The target card is erased.** Check the selected device twice.
 
-4. The image has no desktop. For example:
+## Wi-Fi before first boot (optional)
 
-   ```bash
-   # lightweight
-   sudo apt install --no-install-recommends labwc waybar wofi swaybg foot sddm xwayland
-   # or KDE Plasma 5.27
-   sudo apt install --no-install-recommends kde-plasma-desktop plasma-workspace-wayland sddm sddm-theme-breeze layer-shell-qt plasma-nm konsole dolphin xwayland kscreen
-   ```
+With the freshly flashed card mounted on your PC:
 
-   We installed the labwc packages next to KDE, not alone.
+```bash
+sudo bash tools/set-wifi.sh            # default country code: TR
+sudo bash tools/set-wifi.sh /media/$USER/armbi_root DE
+```
 
-## What we measured
+The password is stored in plain text on the card (readable by root only).
 
-On Ubuntu 24.04, Mesa 26.3.0-rc2: OpenGL 3.2, OpenGL ES 3.1, renderer `zink ... PowerVR`. `glmark2-wayland --off-screen` at 1280x720 (8 selected scenes): score 137; the heavy `terrain` and `refract` scenes run at 4 and 11 FPS. We have no CPU-rendering comparison on the same setup. With a 1920x1080 monitor, labwc and KDE Plasma both composited on the GPU.
+## First boot
 
-## Known problems and limits
+1. Wait 2–3 minutes; the filesystem is resized.
+2. Log in over SSH (`ssh root@<board-ip>`) or on the console (`Ctrl+Alt+F1`). Default: `root` / `1234`.
+3. **Change the password immediately** and create your user.
+4. Reboot, then log in to the desktop with your normal user.
 
-- **A monitor is required.** Headless desktops and VNC failed (`DRM_IOCTL_MODE_CREATE_DUMB: Permission denied`).
-- KDE Plasma felt sluggish on the panel and application menu. Turning off blur helped a little. The cause is not known.
-- OpenGL stops at 3.2. Software that needs 3.3 will not work.
-- The login screen (SDDM) is not GPU accelerated.
-- The upstream driver is experimental. We used it for a few hours; long-term stability is unknown.
-- Camera, audio, video decoding, NPU, UART and ROS 2 were **not** tested on this system.
-- Rebuilding Mesa with the upstream script alone drops our patch.
-- The setup was first done by hand. `setup-on-board.sh` was written afterwards; see the status line below.
+Recommended before upgrading, so that the kernel and bootloader do not change under you:
 
-## Status of the script
+```bash
+sudo apt-mark hold linux-image-vendor-sun60iw2 linux-dtb-vendor-sun60iw2 linux-u-boot-orangepizero3w-vendor
+```
 
-On the board, `setup-on-board.sh --build-only` ran to completion (Mesa built with our patch), and its install steps were then run separately. Afterwards Wayland programs and X11 programs (on a separate test Xwayland server) rendered on the PowerVR.
+## Optional: fan always on (experimental)
 
-**Not tested:** the whole procedure on a freshly written SD card (this board had first been set up by hand), and a reboot into KDE Plasma after installing with the script.
+```bash
+sudo fan-always-on on     # then reboot
+sudo fan-always-on off    # undo, then reboot
+```
 
-## Previous recipe
+By default the fan starts at about 55 °C. This option changes only the fan levels, not CPU thermal protection. It increases noise and fan wear.
 
-The earlier build recipe (vendor GPU driver, XFCE) was removed from this branch. It is still available at commit [`8b6986a`](https://github.com/y1gitbagcc/orangepi-zero3w-noble/tree/8b6986a).
+## Troubleshooting
+
+- **`Unable to find free loop device`**: snap packages can occupy all loop devices. Run `./build.sh` again.
+- **Downloads keep failing**: try another network and run again.
+- **No desktop on HDMI**: check `/var/log/Xorg.0.log`. The fix is in `/etc/X11/xorg.conf.d/20-sunxi-display.conf`.
+- **Board not on the network**: check the Wi-Fi name and password, including non-ASCII characters.
 
 ## Risks and disclaimer
 
 - Everything here is provided **"as is", without any warranty**. **You use it entirely at your own risk.** The author accepts no liability for damaged hardware, lost data, security incidents or any other loss.
 - Flashing the wrong device destroys its data.
-- The image uses a vendor kernel and some closed-source components (NPU, Wi-Fi, video). They are subject to their owners' licences; checking those, especially before redistributing a built image, is your responsibility.
-- Wrong GPIO wiring and unsuitable power supplies can damage the board.
+- The default `root` / `1234` login with SSH enabled is a security risk until you change it. Do first boot on a network you trust.
+- The image uses a vendor kernel and closed-source GPU/NPU/Wi-Fi components. They are subject to their owners' licences; checking those, especially before redistributing a built image, is your responsibility.
+- Wrong fan or GPIO wiring and unsuitable power supplies can damage the board.
 - **Not for safety-critical use.** If you use it on a drone or robot, you are responsible for testing, for safety and for complying with local law. Test without propellers first.
 
 ## AI-assisted code
 
-The scripts and documentation in this repository were written with the help of an AI assistant (Claude, by Anthropic). They may contain mistakes. Read the scripts before running them, especially as root.
+The scripts and documentation in this repository were written with the help of an AI assistant (Claude, by Anthropic). They may contain mistakes. Read the scripts before running them, especially those that need `sudo`.
 
 ## License
 
-[MIT](LICENSE) — applies to the files in this repository only, not to Armbian, the kernel, vendor components or built images. The Mesa patch and the code it changes are under Mesa's MIT license.
+[MIT](LICENSE) — applies to the files in this repository only, not to Armbian, the kernel, vendor components or built images.
