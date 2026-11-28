@@ -10,15 +10,16 @@ Bu depoda **hazır imaj ve üretici ikili dosyası yoktur**. İmajı kendiniz de
 
 ## Durum — önce bunu okuyun
 
-Temel imaj (bu depodaki değişiklikler olmadan) 6 GB'lık bir kartta derlenip açıldı. Düzeltmeler sonra **o kartta elle** uygulandı. **Bu depodaki otomatik tarif henüz baştan sona derlenip kartta denenmedi.**
+Bu depodaki tarif temiz bir klasörde baştan sona derlendi (yaklaşık 14 dakika) ve imaj 6 GB'lık bir kartta açıldı. Bu denemede karta ekran takılmadı. HDMI ve fan sonuçları, aynı düzeltmelerin **elle** uygulandığı daha önceki bir kurulumdandır.
 
-| Konu | Test kartındaki sonuç (elle uygulanmış) |
+| Konu | Test kartındaki sonuç |
 |---|---|
-| Açılış, SSH, Wi-Fi | Çalışıyor |
+| Açılış, SSH, Wi-Fi (`tools/set-wifi.sh` ile) | Çalışıyor |
 | Bluetooth | Denetleyici açılıyor, eşleştirme denenmedi |
-| HDMI konsol ve XFCE masaüstü (1920x1080) | Çalışıyor, **GPU hızlandırma yok** |
-| Fanı sürekli döndürme seçeneği | Çalışıyor (kartta gözlendi) |
-| NPU | `/dev/vipcore` var, model çalıştırılmadı |
+| XFCE masaüstü | Görüntü veriyor (ekransız, VNC ile bakıldı), **GPU hızlandırma yok** |
+| HDMI konsol ve masaüstü (1920x1080) | Yalnızca elle kurulan sistemde denendi |
+| Fanı sürekli döndürme seçeneği | Yalnızca elle kurulan sistemde denendi |
+| NPU | `/dev/vipcore` var; tarifle derlenen imajda model çalıştırılmadı |
 | ROS 2 Jazzy | İmajda yok, denenmedi |
 | Uçuş kontrolcüsü için UART | Ayarlanmadı |
 | Kamera, ses, diğer RAM modelleri | Denenmedi |

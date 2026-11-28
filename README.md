@@ -10,15 +10,16 @@ This repository contains **no image and no vendor binaries**. You build the imag
 
 ## Status — read this first
 
-The base image (without the changes in this repo) was built and booted on a 6 GB board. The fixes were then applied **by hand on that board**. **The automated recipe in this repo has not yet been built or booted end to end.**
+The recipe in this repo was built end to end from a clean directory (about 14 minutes) and the image booted on a 6 GB board. No monitor was attached in that test. The HDMI and fan results come from an earlier setup where the same fixes were applied **by hand**.
 
-| Item | Result on the test board (hand-applied) |
+| Item | Result on the test board |
 |---|---|
-| Boot, SSH, Wi-Fi | Works |
+| Boot, SSH, Wi-Fi (via `tools/set-wifi.sh`) | Works |
 | Bluetooth | Controller comes up; pairing not tested |
-| HDMI console and XFCE desktop (1920x1080) | Works, **without GPU acceleration** |
-| Fan always-on option | Works (observed on the board) |
-| NPU | `/dev/vipcore` exists; no model was run |
+| XFCE desktop | Renders (headless, viewed over VNC), **without GPU acceleration** |
+| HDMI console and desktop (1920x1080) | Only tested on the hand-applied setup |
+| Fan always-on option | Only tested on the hand-applied setup |
+| NPU | `/dev/vipcore` exists; no model was run on the recipe-built image |
 | ROS 2 Jazzy | Not included, not tested |
 | UART for a flight controller | Not configured |
 | Camera, audio, other RAM sizes | Not tested |
