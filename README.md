@@ -2,6 +2,8 @@
 
 [Türkçe](README.tr.md)
 
+**Experimental:** [open-source GPU desktop (OpenGL 3.2, no closed GPU driver)](gpu-open/README.md)
+
 A build recipe for an **unofficial** Armbian image for the Orange Pi Zero 3W (Allwinner A733). The goal was an Ubuntu 24.04 system suitable for ROS 2 Jazzy.
 
 This repository contains **no image and no vendor binaries**. You build the image yourself; Armbian downloads everything from its upstream sources.

@@ -2,6 +2,8 @@
 
 [English](README.md)
 
+**Deneysel:** [açık kaynak GPU'lu masaüstü (OpenGL 3.2, kapalı GPU sürücüsü yok)](gpu-open/README.tr.md)
+
 Orange Pi Zero 3W (Allwinner A733) için **resmi olmayan** bir Armbian imajının derleme tarifi. Amaç, ROS 2 Jazzy'ye uygun bir Ubuntu 24.04 sistemiydi.
 
 Bu depoda **hazır imaj ve üretici ikili dosyası yoktur**. İmajı kendiniz derlersiniz, Armbian her şeyi kendi kaynaklarından indirir.
