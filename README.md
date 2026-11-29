@@ -10,7 +10,7 @@ This repository contains **no image and no vendor binaries**. You build the imag
 
 ## Status — read this first
 
-The recipe in this repo was built end to end from a clean directory (about 14 minutes) and the image booted on a 6 GB board. No monitor was attached in that test. The HDMI and fan results come from an earlier setup where the same fixes were applied **by hand**.
+The recipe in this repo was built end to end from a clean directory (about 14 minutes) and the image booted on a 6 GB board. No monitor was attached in that test. The HDMI, fan, ROS 2, camera and NPU results come from an earlier setup where the same fixes were applied **by hand**.
 
 | Item | Result on the test board |
 |---|---|
@@ -19,10 +19,11 @@ The recipe in this repo was built end to end from a clean directory (about 14 mi
 | XFCE desktop | Renders (headless, viewed over VNC), **without GPU acceleration** |
 | HDMI console and desktop (1920x1080) | Only tested on the hand-applied setup |
 | Fan always-on option | Only tested on the hand-applied setup |
-| NPU | `/dev/vipcore` exists; no model was run on the recipe-built image |
-| ROS 2 Jazzy | Not included, not tested |
+| NPU | The vendor's sample model ran on the hand-applied setup (accuracy not checked); not tried on the recipe-built image |
+| ROS 2 Jazzy | **Not included in the image.** Installed with apt on the hand-applied setup: talker/listener worked both ways with a PC, and a C++ node on the board drove Gazebo on the PC (default `ROS_DOMAIN_ID`) |
+| Intel RealSense D415, RTAB-Map | Worked in short tests on the hand-applied setup with `ros-jazzy-realsense2-camera` and `ros-jazzy-rtabmap-ros` (SLAM at 424x240); drift not measured |
 | UART for a flight controller | Not configured |
-| Camera, audio, other RAM sizes | Not tested |
+| CSI camera, audio, other RAM sizes | Not tested |
 
 ## Requirements
 

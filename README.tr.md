@@ -10,7 +10,7 @@ Bu depoda **hazır imaj ve üretici ikili dosyası yoktur**. İmajı kendiniz de
 
 ## Durum — önce bunu okuyun
 
-Bu depodaki tarif temiz bir klasörde baştan sona derlendi (yaklaşık 14 dakika) ve imaj 6 GB'lık bir kartta açıldı. Bu denemede karta ekran takılmadı. HDMI ve fan sonuçları, aynı düzeltmelerin **elle** uygulandığı daha önceki bir kurulumdandır.
+Bu depodaki tarif temiz bir klasörde baştan sona derlendi (yaklaşık 14 dakika) ve imaj 6 GB'lık bir kartta açıldı. Bu denemede karta ekran takılmadı. HDMI, fan, ROS 2, kamera ve NPU sonuçları, aynı düzeltmelerin **elle** uygulandığı daha önceki bir kurulumdandır.
 
 | Konu | Test kartındaki sonuç |
 |---|---|
@@ -19,10 +19,11 @@ Bu depodaki tarif temiz bir klasörde baştan sona derlendi (yaklaşık 14 dakik
 | XFCE masaüstü | Görüntü veriyor (ekransız, VNC ile bakıldı), **GPU hızlandırma yok** |
 | HDMI konsol ve masaüstü (1920x1080) | Yalnızca elle kurulan sistemde denendi |
 | Fanı sürekli döndürme seçeneği | Yalnızca elle kurulan sistemde denendi |
-| NPU | `/dev/vipcore` var; tarifle derlenen imajda model çalıştırılmadı |
-| ROS 2 Jazzy | İmajda yok, denenmedi |
+| NPU | Elle kurulan sistemde üreticinin örnek modeli çalıştı (doğruluk kontrol edilmedi); tarifle derlenen imajda denenmedi |
+| ROS 2 Jazzy | **İmajda yok.** Elle kurulan sisteme apt ile kuruldu: talker/listener bir bilgisayarla iki yönde ve karttaki bir C++ düğümünün bilgisayardaki Gazebo'yu sürmesi çalıştı (varsayılan `ROS_DOMAIN_ID`) |
+| Intel RealSense D415, RTAB-Map | Elle kurulan sistemde `ros-jazzy-realsense2-camera` ve `ros-jazzy-rtabmap-ros` ile kısa denemelerde çalıştı (SLAM 424x240'ta); kayma ölçülmedi |
 | Uçuş kontrolcüsü için UART | Ayarlanmadı |
-| Kamera, ses, diğer RAM modelleri | Denenmedi |
+| CSI kamera, ses, diğer RAM modelleri | Denenmedi |
 
 ## Gereksinimler
 
