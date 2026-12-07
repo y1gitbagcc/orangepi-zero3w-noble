@@ -97,7 +97,7 @@ By default the fan starts at about 55 °C. This option changes only the fan leve
 
 ## AI-assisted code
 
-The scripts and documentation in this repository were written with the help of an AI assistant (Claude, by Anthropic). They may contain mistakes. Read the scripts before running them, especially those that need `sudo`.
+The scripts and documentation in this repository may contain mistakes. Read the scripts before running them, especially those that need `sudo`.
 
 ## License
 

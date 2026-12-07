@@ -97,7 +97,7 @@ Varsayılan olarak fan yaklaşık 55 °C'de çalışmaya başlar. Bu seçenek ya
 
 ## Yapay zekâ destekli kod
 
-Bu depodaki betikler ve belgeler bir yapay zekâ asistanının (Anthropic Claude) yardımıyla yazılmıştır. Hata içerebilir. Özellikle `sudo` isteyen betikleri çalıştırmadan önce okuyun.
+Bu depodaki betikler ve belgeler hata içerebilir. Özellikle `sudo` isteyen betikleri çalıştırmadan önce okuyun.
 
 ## Lisans
 
